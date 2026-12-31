@@ -1,0 +1,398 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -------------------------------------------------------------------------
+    // Global Safety Net (Default Deny)
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Reusable Global Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'melvinkelvin973@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidBookCategory(cat) {
+      return cat in [
+        'WASSCE and exams',
+        'University notes',
+        'Business',
+        'Faith',
+        'Fiction',
+        'Children',
+        'Self-help',
+        'Technology'
+      ];
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'country', 'city',
+          'currency', 'affiliateCode', 'plan', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'country', 'city',
+          'currency', 'affiliateCode', 'plan', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+        data.country in ['GH', 'NG'] &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+        ((data.country == 'GH' && data.currency == 'GHS') || (data.country == 'NG' && data.currency == 'NGN')) &&
+        data.affiliateCode is string && data.affiliateCode.size() >= 4 && data.affiliateCode.size() <= 24 &&
+        data.affiliateCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.plan == 'free' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBook(data) {
+      return data.keys().hasAll([
+          'creatorId', 'creatorName', 'creatorCountry', 'isOfficial', 'title', 'author',
+          'description', 'category', 'format', 'pages', 'filePath', 'fileSizeBytes',
+          'coverPath', 'baseCurrency', 'basePriceMinor', 'commissionPercent', 'status',
+          'salesCount', 'ratingAvg', 'ratingCount', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'creatorId', 'creatorName', 'creatorCountry', 'isOfficial', 'title', 'author',
+          'description', 'category', 'format', 'pages', 'filePath', 'fileSizeBytes',
+          'coverPath', 'baseCurrency', 'basePriceMinor', 'commissionPercent', 'status',
+          'salesCount', 'ratingAvg', 'ratingCount', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+        data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80 &&
+        data.creatorCountry in ['GH', 'NG'] &&
+        data.isOfficial is bool &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        data.author is string && data.author.size() >= 2 && data.author.size() <= 80 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 2000 &&
+        isValidBookCategory(data.category) &&
+        data.format in ['PDF', 'EPUB'] &&
+        data.pages is int && data.pages >= 1 && data.pages <= 5000 &&
+        data.filePath is string && data.filePath.size() >= 3 && data.filePath.size() <= 300 &&
+        data.fileSizeBytes is int && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 52428800 &&
+        data.coverPath is string && data.coverPath.size() >= 3 && data.coverPath.size() <= 300 &&
+        ((data.creatorCountry == 'GH' && data.baseCurrency == 'GHS') || (data.creatorCountry == 'NG' && data.baseCurrency == 'NGN')) &&
+        data.basePriceMinor is int && data.basePriceMinor >= 0 && data.basePriceMinor <= 100000000 &&
+        data.commissionPercent is int && data.commissionPercent >= 10 && data.commissionPercent <= 50 &&
+        data.status in ['pending', 'approved', 'unpublished', 'removed'] &&
+        data.salesCount is int && data.salesCount >= 0 &&
+        data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5 &&
+        data.ratingCount is int && data.ratingCount >= 0 &&
+        data.featured is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFreePurchase(data) {
+      return data.keys().hasAll([
+          'buyerId', 'bookId', 'orderId', 'bookTitle', 'bookAuthor',
+          'bookFormat', 'coverPath', 'filePath', 'creatorName',
+          'paidCurrency', 'paidAmountMinor', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'buyerId', 'bookId', 'orderId', 'bookTitle', 'bookAuthor',
+          'bookFormat', 'coverPath', 'filePath', 'creatorName',
+          'paidCurrency', 'paidAmountMinor', 'createdAt'
+        ]) &&
+        data.buyerId == request.auth.uid &&
+        data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 128 &&
+        data.orderId is string && data.orderId.size() >= 1 && data.orderId.size() <= 128 &&
+        data.bookTitle is string && data.bookTitle.size() >= 1 && data.bookTitle.size() <= 120 &&
+        data.bookAuthor is string && data.bookAuthor.size() >= 1 && data.bookAuthor.size() <= 80 &&
+        data.bookFormat in ['PDF', 'EPUB'] &&
+        data.coverPath is string && data.coverPath.size() >= 1 && data.coverPath.size() <= 300 &&
+        data.filePath is string && data.filePath.size() >= 1 && data.filePath.size() <= 300 &&
+        data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 80 &&
+        data.paidCurrency in ['GHS', 'NGN'] &&
+        data.paidAmountMinor == 0 &&
+        data.createdAt == request.time;
+    }
+
+    function isValidCountrySetting(data) {
+      return data.keys().hasAll([
+          'country', 'currency', 'platformFeePercent', 'platformFeeFlatMinor',
+          'minPaidPriceMinor', 'minWithdrawalMinor', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'country', 'currency', 'platformFeePercent', 'platformFeeFlatMinor',
+          'minPaidPriceMinor', 'minWithdrawalMinor', 'updatedAt'
+        ]) &&
+        data.country in ['GH', 'NG'] &&
+        ((data.country == 'GH' && data.currency == 'GHS') || (data.country == 'NG' && data.currency == 'NGN')) &&
+        data.platformFeePercent is number && data.platformFeePercent >= 0 && data.platformFeePercent <= 50 &&
+        data.platformFeeFlatMinor is int && data.platformFeeFlatMinor >= 0 &&
+        data.minPaidPriceMinor is int && data.minPaidPriceMinor >= 0 &&
+        data.minWithdrawalMinor is int && data.minWithdrawalMinor >= 0 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExchangeRateSetting(data) {
+      return data.keys().hasAll([
+          'baseRateNgnPerGhs', 'manualOverrideEnabled', 'safetyMarginPercent', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'baseRateNgnPerGhs', 'manualOverrideEnabled', 'manualRateNgnPerGhs',
+          'safetyMarginPercent', 'source', 'updatedAt'
+        ]) &&
+        data.baseRateNgnPerGhs is number && data.baseRateNgnPerGhs > 0 &&
+        data.manualOverrideEnabled is bool &&
+        (!('manualRateNgnPerGhs' in data) || (data.manualRateNgnPerGhs is number && data.manualRateNgnPerGhs > 0)) &&
+        data.safetyMarginPercent is number && data.safetyMarginPercent >= 0 && data.safetyMarginPercent <= 25 &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 120)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'bookId', 'purchaseId', 'buyerId', 'buyerName', 'rating', 'comment', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookId', 'purchaseId', 'buyerId', 'buyerName', 'rating', 'comment', 'creatorReply', 'createdAt', 'updatedAt'
+        ]) &&
+        data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 128 &&
+        data.purchaseId is string && data.purchaseId.size() >= 1 && data.purchaseId.size() <= 128 &&
+        data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128 &&
+        data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 80 &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() >= 2 && data.comment.size() <= 1000 &&
+        (!('creatorReply' in data) || (data.creatorReply is string && data.creatorReply.size() <= 1000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // /admins/{adminUid} — Read own status only; managed via Firebase Console / Admin SDK
+    // -------------------------------------------------------------------------
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /users/{userId} — Strict PII Isolation
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUser(incoming()) &&
+        incoming().uid == userId &&
+        incoming().plan == 'free' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) && isSignedIn() && isValidUser(incoming()) && (
+        (isAdmin() && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time) ||
+        (
+          isOwner(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'city', 'photoURL', 'updatedAt']) &&
+          incoming().uid == existing().uid &&
+          incoming().email == existing().email &&
+          incoming().country == existing().country &&
+          incoming().currency == existing().currency &&
+          incoming().affiliateCode == existing().affiliateCode &&
+          incoming().plan == existing().plan &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time
+        )
+      );
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /settings/{settingId} — Public read for currency & fee rules, admin write
+    // -------------------------------------------------------------------------
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId in ['GH', 'NG', 'exchangeRate'];
+      allow list: if true;
+
+      allow create, update: if isValidId(settingId) && isAdmin() && incoming().updatedAt == request.time && (
+        (settingId in ['GH', 'NG'] && isValidCountrySetting(incoming()) && incoming().country == settingId) ||
+        (settingId == 'exchangeRate' && isValidExchangeRateSetting(incoming()))
+      );
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // /books/{bookId} — Public approved catalog; creators manage drafts
+    // -------------------------------------------------------------------------
+    match /books/{bookId} {
+      allow get: if isValidId(bookId) && (
+        existing().status == 'approved' ||
+        isAdmin() ||
+        (isSignedIn() && existing().creatorId == request.auth.uid)
+      );
+
+      allow list: if existing().status == 'approved' ||
+        isAdmin() ||
+        (isSignedIn() && existing().creatorId == request.auth.uid);
+
+      allow create: if isValidId(bookId) && isSignedIn() && isValidBook(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().salesCount == 0 &&
+        incoming().ratingAvg == 0 &&
+        incoming().ratingCount == 0 && (
+          isAdmin() ||
+          (
+            incoming().creatorId == request.auth.uid &&
+            incoming().isOfficial == false &&
+            incoming().featured == false &&
+            incoming().status == 'pending' &&
+            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.country == incoming().creatorCountry
+          )
+        );
+
+      allow update: if isValidId(bookId) && isSignedIn() && isValidBook(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().creatorId == request.auth.uid &&
+            existing().status != 'removed' &&
+            incoming().creatorId == existing().creatorId &&
+            incoming().creatorCountry == existing().creatorCountry &&
+            incoming().baseCurrency == existing().baseCurrency &&
+            incoming().isOfficial == existing().isOfficial &&
+            incoming().salesCount == existing().salesCount &&
+            incoming().ratingAvg == existing().ratingAvg &&
+            incoming().ratingCount == existing().ratingCount &&
+            incoming().featured == existing().featured &&
+            incoming().status in ['pending', 'unpublished'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'author', 'description', 'category', 'format', 'pages',
+              'filePath', 'fileSizeBytes', 'coverPath', 'basePriceMinor',
+              'commissionPercent', 'status', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(bookId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /orders/{orderId} — Read-only to buyer/creator/admin; server writes paid orders
+    // -------------------------------------------------------------------------
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() ||
+        (isSignedIn() && (existing().buyerId == request.auth.uid || existing().creatorId == request.auth.uid))
+      );
+
+      allow list: if isAdmin() ||
+        (isSignedIn() && (existing().buyerId == request.auth.uid || existing().creatorId == request.auth.uid));
+
+      // Paid orders are written strictly by Cloud Functions (Admin SDK).
+      // Free book orders (price 0) may be recorded directly once verified against the approved book.
+      allow create: if isValidId(orderId) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          incoming().buyerId == request.auth.uid &&
+          incoming().paymentProvider == 'free' &&
+          incoming().paidAmountMinor == 0 &&
+          incoming().basePriceMinor == 0 &&
+          incoming().platformFeeMinor == 0 &&
+          incoming().affiliateShareBaseMinor == 0 &&
+          incoming().affiliateSharePaidMinor == 0 &&
+          incoming().creatorShareBaseMinor == 0 &&
+          incoming().status == 'paid' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          get(/databases/$(database)/documents/books/$(incoming().bookId)).data.status == 'approved' &&
+          get(/databases/$(database)/documents/books/$(incoming().bookId)).data.basePriceMinor == 0
+        )
+      );
+
+      allow update, delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /purchases/{purchaseId} — Verified buyer entitlements
+    // -------------------------------------------------------------------------
+    match /purchases/{purchaseId} {
+      allow get: if isValidId(purchaseId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().buyerId == request.auth.uid)
+      );
+
+      allow list: if isAdmin() || (isSignedIn() && existing().buyerId == request.auth.uid);
+
+      // Paid purchases are written strictly by Paystack webhook Cloud Functions.
+      // Free books (basePriceMinor == 0) may be claimed directly.
+      allow create: if isValidId(purchaseId) && (
+        isAdmin() ||
+        (
+          isSignedIn() &&
+          isValidFreePurchase(incoming()) &&
+          get(/databases/$(database)/documents/books/$(incoming().bookId)).data.status == 'approved' &&
+          get(/databases/$(database)/documents/books/$(incoming().bookId)).data.basePriceMinor == 0
+        )
+      );
+
+      allow update, delete: if isValidId(purchaseId) && isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // /reviews/{reviewId} — Verified buyers only (UI completed in Phase 4)
+    // -------------------------------------------------------------------------
+    match /reviews/{reviewId} {
+      allow get, list: if true;
+
+      allow create: if isValidId(reviewId) && isSignedIn() && isValidReview(incoming()) &&
+        incoming().buyerId == request.auth.uid &&
+        !('creatorReply' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/purchases/$(incoming().purchaseId)) &&
+        get(/databases/$(database)/documents/purchases/$(incoming().purchaseId)).data.buyerId == request.auth.uid;
+
+      allow update: if isValidId(reviewId) && isSignedIn() && isValidReview(incoming()) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            !('creatorReply' in existing()) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['creatorReply', 'updatedAt']) &&
+            get(/databases/$(database)/documents/books/$(existing().bookId)).data.creatorId == request.auth.uid
+          )
+        );
+
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+  }
+}

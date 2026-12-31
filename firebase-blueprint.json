@@ -1,0 +1,250 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Private user account profile storing country, city, currency, affiliate code, and plan.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "country": { "type": "string", "enum": ["GH", "NG"] },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "currency": { "type": "string", "enum": ["GHS", "NGN"] },
+        "affiliateCode": { "type": "string", "minLength": 4, "maxLength": 24, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plan": { "type": "string", "enum": ["free"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "country", "city", "currency", "affiliateCode", "plan", "createdAt", "updatedAt"]
+    },
+    "Book": {
+      "title": "Book",
+      "description": "Ebook catalog record storing base price in smallest currency unit and storage file paths (never raw URLs).",
+      "type": "object",
+      "properties": {
+        "creatorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "creatorCountry": { "type": "string", "enum": ["GH", "NG"] },
+        "isOfficial": { "type": "boolean" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "author": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "WASSCE and exams",
+            "University notes",
+            "Business",
+            "Faith",
+            "Fiction",
+            "Children",
+            "Self-help",
+            "Technology"
+          ]
+        },
+        "format": { "type": "string", "enum": ["PDF", "EPUB"] },
+        "pages": { "type": "integer" },
+        "filePath": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "fileSizeBytes": { "type": "integer" },
+        "coverPath": { "type": "string", "minLength": 3, "maxLength": 300 },
+        "baseCurrency": { "type": "string", "enum": ["GHS", "NGN"] },
+        "basePriceMinor": { "type": "integer" },
+        "commissionPercent": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "approved", "unpublished", "removed"] },
+        "salesCount": { "type": "integer" },
+        "ratingAvg": { "type": "number" },
+        "ratingCount": { "type": "integer" },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "creatorId",
+        "creatorName",
+        "creatorCountry",
+        "isOfficial",
+        "title",
+        "author",
+        "description",
+        "category",
+        "format",
+        "pages",
+        "filePath",
+        "fileSizeBytes",
+        "coverPath",
+        "baseCurrency",
+        "basePriceMinor",
+        "commissionPercent",
+        "status",
+        "salesCount",
+        "ratingAvg",
+        "ratingCount",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Immutable financial order with frozen cross-currency amounts, exchange rate, and fee splits in minor units.",
+      "type": "object",
+      "properties": {
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerCountry": { "type": "string", "enum": ["GH", "NG"] },
+        "buyerCurrency": { "type": "string", "enum": ["GHS", "NGN"] },
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "creatorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "baseCurrency": { "type": "string", "enum": ["GHS", "NGN"] },
+        "basePriceMinor": { "type": "integer" },
+        "paidCurrency": { "type": "string", "enum": ["GHS", "NGN"] },
+        "paidAmountMinor": { "type": "integer" },
+        "exchangeRateUsed": { "type": "number" },
+        "platformFeeMinor": { "type": "integer" },
+        "affiliateCommissionPercent": { "type": "integer" },
+        "affiliateShareBaseMinor": { "type": "integer" },
+        "affiliateSharePaidMinor": { "type": "integer" },
+        "creatorShareBaseMinor": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "paid", "failed", "refunded"] },
+        "paymentProvider": { "type": "string", "enum": ["paystack", "free"] },
+        "paystackReference": { "type": "string", "maxLength": 160 },
+        "affiliateCode": { "type": "string", "maxLength": 24 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "buyerId",
+        "buyerCountry",
+        "buyerCurrency",
+        "bookId",
+        "bookTitle",
+        "creatorId",
+        "baseCurrency",
+        "basePriceMinor",
+        "paidCurrency",
+        "paidAmountMinor",
+        "exchangeRateUsed",
+        "platformFeeMinor",
+        "affiliateCommissionPercent",
+        "affiliateShareBaseMinor",
+        "affiliateSharePaidMinor",
+        "creatorShareBaseMinor",
+        "status",
+        "paymentProvider",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Verified buyer entitlement unlocking 10-minute signed downloads for an ebook.",
+      "type": "object",
+      "properties": {
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bookAuthor": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "bookFormat": { "type": "string", "enum": ["PDF", "EPUB"] },
+        "coverPath": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "filePath": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "creatorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "paidCurrency": { "type": "string", "enum": ["GHS", "NGN"] },
+        "paidAmountMinor": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "buyerId",
+        "bookId",
+        "orderId",
+        "bookTitle",
+        "bookAuthor",
+        "bookFormat",
+        "coverPath",
+        "filePath",
+        "creatorName",
+        "paidCurrency",
+        "paidAmountMinor",
+        "createdAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Verified buyer review record (expanded with ratings UI and creator reply in Phase 4).",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "purchaseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "creatorReply": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "purchaseId", "buyerId", "buyerName", "rating", "comment", "createdAt", "updatedAt"]
+    },
+    "CountrySetting": {
+      "title": "CountrySetting",
+      "description": "Per-country money settings (GH or NG) stored in minor units and editable only by admin.",
+      "type": "object",
+      "properties": {
+        "country": { "type": "string", "enum": ["GH", "NG"] },
+        "currency": { "type": "string", "enum": ["GHS", "NGN"] },
+        "platformFeePercent": { "type": "number" },
+        "platformFeeFlatMinor": { "type": "integer" },
+        "minPaidPriceMinor": { "type": "integer" },
+        "minWithdrawalMinor": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["country", "currency", "platformFeePercent", "platformFeeFlatMinor", "minPaidPriceMinor", "minWithdrawalMinor", "updatedAt"]
+    },
+    "ExchangeRateSetting": {
+      "title": "ExchangeRateSetting",
+      "description": "Global GHS to NGN exchange rate, editable safety margin, and optional manual admin override.",
+      "type": "object",
+      "properties": {
+        "baseRateNgnPerGhs": { "type": "number" },
+        "manualOverrideEnabled": { "type": "boolean" },
+        "manualRateNgnPerGhs": { "type": "number" },
+        "safetyMarginPercent": { "type": "number" },
+        "source": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["baseRateNgnPerGhs", "manualOverrideEnabled", "safetyMarginPercent", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user profiles. Readable only by owner or admin."
+    },
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/Book" },
+      "description": "Ebooks catalog across Ghana and Nigeria. Publicly readable only when status is approved."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Frozen payment orders written by Cloud Functions (or free-book checkout) and admin."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Verified buyer book entitlements controlling 10-minute signed download access."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Verified buyer reviews for approved ebooks."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CountrySetting" },
+      "description": "Country fee rules (GH, NG) and exchangeRate configuration."
+    },
+    "/admins/{adminUid}": {
+      "schema": "string",
+      "description": "Trusted admin UID registry checked by Firestore rules."
+    }
+  }
+}

@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-emerald-brand: #0A7C66;
+  --color-emerald-brand-hover: #0E9F83;
+  --color-gold-brand: #F5B731;
+  --color-ink-brand: #0B2F29;
+  --color-canvas-brand: #F7FAF9;
+  --color-border-brand: #DDE7E4;
+  --color-navy-logo: #0B1F3A;
+  --color-teal-logo: #12B5A6;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: "Poppins", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    background-color: #F7FAF9;
+    color: #0B2F29;
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

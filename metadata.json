@@ -1,0 +1,6 @@
+{
+  "name": "Seliber",
+  "description": "Mobile-first ebook marketplace for Ghana and Nigeria. Creators sell PDF and EPUB ebooks in GHS and NGN with automatic cross-currency pricing, Paystack checkout, and secure downloads.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
